@@ -145,61 +145,24 @@ const plans = () => {
  <div class="card pro"><span class="tier bronze">BRONZE</span><div class="price">${cur} ${pr.starterPrice} <small>for ${pr.starterCredits} CVs</small></div><p class="muted">Then ${cur} ${pr.extraPrice} for every extra CV.</p><ul class="tick"><li>AI summary tailored to your target job</li><li>AI CV Coach: bullets, skills and tips</li><li>AI job-advert tailoring and cover letter</li><li>All premium templates, PDF and DOCX</li><li>Edit, duplicate and keep multiple versions</li></ul><a class="btn gold" href="#/pay">Get Bronze</a></div>
  <div class="card gold"><span class="tier goldt">GOLD</span><div class="price">${cur} ${pr.lifetimePrice}</div><p class="muted">One payment. Unlimited CVs for life (fair use ${pr.lifetimeCap} per day).</p><ul class="tick"><li>Everything in Bronze</li><li>No per-CV charges, ever</li><li>Best for job hunters, graduates and career coaches</li></ul><a class="btn" href="#/pay?plan=lifetime">Go Gold</a></div></div>`; };
 P.home = () => {
-  const free = cfg().freeMode || cfg().paymentsEnabled === false;
-  app().innerHTML = `
-  <section class="hero">
-    <div class="wrap heroGrid">
-      <div>
-        <p class="chip" style="margin-bottom:14px">Built for job seekers in Kenya &amp; beyond</p>
-        <h1>Create a CV that recruiters actually read</h1>
-        <p class="lead">Choose your target country, fill in real experience, and download a clean PDF. Simple steps — no noise, no invented jobs.</p>
-        <div class="acts">
-          <a class="btn gold" href="#/create">Start my CV — free</a>
-          <a class="btn ghost" href="#how">See how it works</a>
-        </div>
-        <div class="chips">
-          ${['ATS-friendly', 'Country-aware layouts', 'PDF & DOCX', free ? 'Unlimited while free' : 'One free CV'].map(x => `<span class="chip">${x}</span>`).join('')}
-        </div>
-      </div>
-      <div class="heroPrev" aria-hidden="true">
-        <span class="live">SAMPLE</span>
-        <iframe title="Sample CV" tabindex="-1" src="/api/sample?tpl=professional&country=kenya"></iframe>
-      </div>
-    </div>
-  </section>
-  <div class="trust">
-    <div class="card"><div class="stat">40+</div><p class="muted">Templates</p></div>
-    <div class="card"><div class="stat">50+</div><p class="muted">Countries</p></div>
-    <div class="card"><div class="stat">ATS</div><p class="muted">Friendly layouts</p></div>
-    <div class="card"><div class="stat">${free ? 'Free' : 'KES'}</div><p class="muted">${free ? 'Launch offer' : 'Local payments'}</p></div>
+  const t = cfg().testimonials || [];
+  app().innerHTML = `<section class="hero"><span class="blob b1"></span><span class="blob b2"></span><div class="wrap heroGrid"><div><h1>A CV that fits where you want to work</h1><p class="lead">Pick your market, fill in your real experience, and download a clean PDF. No invented jobs, no jargon-filled fluff.</p>
+  <div class="acts"><a class="btn gold" href="#/create">Start my CV</a><a class="btn ghost" href="#how">How it works</a></div>
+  <div class="chips">${['ATS-friendly layouts', 'Country-specific rules', 'PDF download', 'One free CV'].map(x => `<span class="chip">${x}</span>`).join('')}</div>
+  <p class="lead" style="font-size:0.95rem;margin-top:8px;opacity:.85">${(cfg().countries||[]).length ? (cfg().countries.length + ' markets · ') : ''}${(cfg().templates||[]).length ? (cfg().templates.length + ' templates') : ''}${cfg().pricing ? ' · Bronze from ' + money(cfg().pricing.starterPrice) : ''}</p>
   </div>
-  <section class="sec wrap" id="how">
-    <h2 class="center">How it works</h2>
-    <p class="muted center" style="max-width:36em;margin:0 auto 28px">Four clear steps from blank page to download.</p>
-    <div class="grid g4">
-      ${[['1','Your details','Education, work history and skills — only what is true.'],['2','Your market','Pick the country or region you are applying in.'],['3','Layout','We format length and structure for that market.'],['4','Download','Export PDF (and DOCX) when you are ready.']].map(s => `<div class="card"><span class="num">${s[0]}</span><h3>${s[1]}</h3><p class="muted">${s[2]}</p></div>`).join('')}
-    </div>
-  </section>
-  <section class="sec" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
-    <div class="wrap">
-      <h2>Why people use CV TOSHA</h2>
-      <p class="muted">Built for real applications — not generic walls of text.</p>
-      <div class="grid g3" style="margin-top:24px">
-        ${[['🌍','Country-aware','Rules and section order shift with the market you choose.'],['📄','Clean templates','ATS single-column and modern two-column designs.'],['✋','You stay in control','No invented experience. You review every line.'],['📱','Works on phone','Build and download from a phone or laptop.'],['💬','Help when stuck','In-app tips and support for common questions.'],['🔒','Your data','Delete your account and data when you want.']].map(s => `<div class="card"><div class="icon-circle">${s[0]}</div><h3>${s[1]}</h3><p class="muted">${s[2]}</p></div>`).join('')}
-      </div>
-    </div>
-  </section>
-  <section class="sec wrap">
-    <h2>Choose your destination</h2>
-    <p class="muted">Start with a country — you can change it later.</p>
-    <div class="chips" style="margin-top:14px">${cfg().countries.slice(0, 36).map(c => `<a class="chip dark" href="#/create?country=${c.slug}">${esc(c.name)}</a>`).join('')}</div>
-    <p style="margin-top:14px"><a href="#/countries">See all countries →</a></p>
-  </section>
-  <section class="sec wrap center" style="padding-bottom:64px">
-    <h2>Ready when you are</h2>
-    <p class="muted" style="max-width:28em;margin:0 auto 20px">No account wall to explore. Create your CV in minutes.</p>
-    <a class="btn gold" href="#/create">Start my CV</a>
-  </section>`;
+  <div class="heroPrev" aria-hidden="true"><span class="live">LIVE PREVIEW</span><iframe title="Sample CV" tabindex="-1" src="/api/sample?tpl=modern&country=canada"></iframe></div></div></section>
+  <div class="wrap">
+  <section class="sec" id="how"><h2 class="center">How it works</h2><div class="grid g4">${[['Your details', 'Add education, work history and skills — only real experience.'], ['Your market', 'Choose the country or region you are applying in.'], ['Formatting', 'We adjust layout, length and wording norms for that market.'], ['Download', 'Export a clean PDF (and DOCX on Premium).']].map((s, i) => `<div class="card"><span class="num">${i + 1}</span><h3>${s[0]}</h3><p class="muted">${s[1]}</p></div>`).join('')}</div></section>
+  <section class="sec"><h2>Choose your destination</h2><div class="chips">${cfg().countries.slice(0, 40).map(c => `<a class="chip dark" href="#/create?country=${c.slug}">${esc(c.name)}</a>`).join('')}</div><p><a href="#/countries">See all countries and rules</a></p></section>
+  <section class="sec"><h2>CV templates</h2><p class="muted">Click any template to see a full sample CV.</p><div class="tgrid">${cfg().templates.map(t => `<button class="tpl2" data-act="tplview" data-id="${t.id}" aria-label="View ${esc(t.name)} sample CV"><span class="tfit"><span class="skel"></span><iframe loading="lazy" sandbox title="" tabindex="-1" src="/api/sample?tpl=${t.id}"></iframe></span><b>${esc(t.name)}</b><small>${esc(t.category)}</small><small class="${t.premium_only ? 'pr' : 'fr'}">${t.premium_only ? 'Bronze / Gold' : 'Free'}</small></button>`).join('')}</div></section>
+  <section class="sec"><h2 class="center">Free vs Premium</h2>${plans()}</section>
+  <section class="sec"><h2>ATS optimization</h2><p>Paste a job advert and CV TOSHA finds the keywords, shows which of your skills match and which are missing, and tells you what to improve. It never tells you to claim a skill or qualification you do not have. Single-column layouts with no tables or graphics keep your CV readable by applicant tracking systems. We do not promise any ATS score.</p></section>
+  <section class="sec"><h2>Country-specific CVs</h2><p>A US resume, a UK CV, a German Lebenslauf and a Kenyan CV are not the same document. Rules for length, photo, personal details, dates, section order, referees and consent text are configured per country, so you only include what is appropriate for your target market.</p></section>
+  ${t.length ? `<section class="sec"><h2>What users say</h2><div class="grid g3">${t.map(x => `<div class="card"><p>"${esc(x.text)}"</p><b>${esc(x.name)}</b></div>`).join('')}</div></section>` : ''}
+  <section class="sec"><h2>FAQ</h2>${[['Is the free CV really free?', 'Yes. Every user gets one free CV for life, with a small "Created with CV TOSHA" footer.'], ['How does pricing work?', `Basic is free for one CV. Bronze (${money(cfg().pricing.starterPrice)}) gets you ${cfg().pricing.starterCredits} Premium CVs, then each extra CV is ${money(cfg().pricing.extraPrice)}. Gold (${money(cfg().pricing.lifetimePrice)} once) gives unlimited CVs for life. Pay by M-PESA Till Number and submit your transaction code. We verify it and activate your plan.`], ['Can CV TOSHA suggest skills and tailor my CV to a job?', 'Yes. It suggests skills from your education and past jobs (you choose which ones you really have), and you can paste a job advert or its link to see matching and missing keywords. Bronze and Gold add AI writing, the AI CV Coach, AI tailoring and a cover letter generator.'], ['Do you guarantee a job?', 'No. CV TOSHA helps you create a professionally structured CV tailored to your selected market. It does not guarantee interviews or employment.'], ['Do you make up experience?', 'Never. The AI only rewrites what you provide and will not invent employers, qualifications, achievements or numbers.'], ['Can I delete my data?', 'Yes. You can export or delete your CV data and your account from your dashboard.'], ['Do I need to verify my email to download a CV?', 'No, not by default. Email verification is optional unless the site administrator turns it on. If verification or password-reset emails never arrive, support or an admin can retrieve a 24-hour code for you or mark your account verified.'], ['I did not receive the verification or reset email', 'Check spam/junk. If it still does not arrive, contact support with your registered email. An admin can view or issue a 24-hour code from the Admin dashboard, mark you verified, or set a temporary password.']].map(f => `<details><summary>${f[0]}</summary><p>${f[1]}</p></details>`).join('')}</section>
+  <section class="sec center"><h2>Your CV. Your Country. Your Opportunity.</h2><p class="muted">Whether you're applying for a job in Kenya, Canada, the USA, Poland, Germany, the UK, Asia or anywhere else in the world, CV TOSHA helps you create a professional CV designed for your target market.</p><a class="btn" href="#/create">Start my CV</a> <a class="btn ghost" href="#/create">TRY FREE</a></section></div>`;
+  if (!sessionStorage.getItem('v')) { sessionStorage.setItem('v', 1); CVT.track('visit'); }
 };
 P.how = () => { P.home(); setTimeout(() => { const e = document.getElementById('how'); if (e) e.scrollIntoView(); }, 30); };
 P.pricing = () => { app().innerHTML = `<section class="wrap"><h1 class="center">Pricing</h1>${plans()}<p class="muted center">Payment is by M-PESA Till Number and verified before your Premium credit is added.</p></section>`; };
