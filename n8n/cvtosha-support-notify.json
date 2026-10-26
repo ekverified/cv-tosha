@@ -1,0 +1,86 @@
+{
+  "name": "CV TOSHA support ticket \u2192 HTTP (WhatsApp API / Telegram)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cvtosha-support",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "wh2",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        250,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.event}}",
+              "value2": "support.ticket"
+            }
+          ]
+        }
+      },
+      "id": "if1",
+      "name": "Only support",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_WHATSAPP_OR_TELEGRAM_API",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { text: 'CV TOSHA support from ' + $json.data.email + ': ' + $json.data.message } }}"
+      },
+      "id": "http1",
+      "name": "Notify channel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        720,
+        220
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Only support",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only support": {
+      "main": [
+        [
+          {
+            "node": "Notify channel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "meta": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

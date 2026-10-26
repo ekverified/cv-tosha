@@ -1,0 +1,37 @@
+{
+  "name": "cv-tosha",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CV TOSHA - country-tailored CV generator",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --env-file=.env --watch server.js",
+    "test": "node test/smoke.js",
+    "test:integration": "node test/integration.js",
+    "test:mpesa": "node test/mpesa.js",
+    "test:security": "node test/security.js",
+    "test:seo": "node test/seo.js",
+    "test:email": "node test/email.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "compression": "^1.7.4",
+    "cookie-parser": "^1.4.6",
+    "docx": "^8.5.0",
+    "express": "^4.19.2",
+    "express-rate-limit": "^7.4.0",
+    "helmet": "^7.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "nodemailer": "^10.0.15",
+    "pdfkit": "^0.15.0",
+    "pg": "^8.12.0"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.5",
+    "globals": "^17.13.0"
+  }
+}
