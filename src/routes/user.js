@@ -543,14 +543,25 @@ r.get('/jobs/recommended', userAuth, h(async (req, res) => {
     open = (await q('select id,title,organization,location,country,sector,level,description,requirements,url,source,posted_at from jobs where active order by posted_at desc limit 80')).rows;
   }
   const profile = jobsLib.cvProfile(cvRow.data || {}, cvRow.target_country);
-  const ranked = jobsLib.rankJobs(profile, open, 15);
+  let online = [];
+  try {
+    let ai = null; try { ai = require('../ai'); } catch {}
+    const queries = await jobsLib.aiSearchQueries(profile, ai);
+    const q0 = queries[0] || profile.job || 'officer';
+    online = await jobsLib.fetchOnlineJobs(q0, 20);
+  } catch {}
+  const merged = [...open, ...online];
+  const ranked = jobsLib.rankJobs(profile, merged, 18);
   const saved = (await q('select job_id,status from job_saves where user_id=$1', [req.uid])).rows;
   const sm = Object.fromEntries(saved.map(x => [x.job_id, x.status]));
   res.json({
     cvId: cvRow.id, cvTitle: cvRow.title,
     targetJob: (cvRow.data && cvRow.data.target && cvRow.data.target.job) || cvRow.target_job || '',
-    jobs: ranked.map(j => ({ ...j, status: sm[j.id] || null })),
-    note: ranked.length ? 'Ranked by overlap with your saved CV (skills, target role, country).' : 'No strong matches yet. Add a target job title and skills on your CV.'
+    jobs: ranked.map(j => ({ ...j, status: j.id ? (sm[j.id] || null) : null })),
+    onlineCount: online.length,
+    note: ranked.length
+      ? `Ranked against your saved CV${online.length ? ' (includes live remote listings)' : ''}.`
+      : 'No strong matches yet. Add a target job title and skills on your CV.'
   });
 }));
 r.post('/jobs/:id/save', userAuth, h(async (req, res) => {
