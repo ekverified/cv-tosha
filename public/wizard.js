@@ -132,7 +132,11 @@ P.create = async q => {
   let r;
   if (q.id) { r = await api('/cvs/' + q.id); }
   else { r = await api('/cvs', { method: 'POST', body: { country: q.country || 'international' } }); if (q.template && cfg().templates.some(t => t.id === q.template)) r.data.template = q.template; history.replaceState(null, '', '#/create?id=' + r.id); C.track('start_create', r.target_country); }
-  W = { id: r.id, cv: r.data, country: r.target_country, step: 0 };
+  let startStep = 0;
+  if (q.step === 'template') startStep = 7;
+  else if (q.step === 'download') startStep = 9;
+  else if (q.step === 'preview') startStep = 8;
+  W = { id: r.id, cv: r.data, country: r.target_country, step: startStep };
   const cv = W.cv; cv.personal = cv.personal || {}; cv.target = cv.target || {}; cv.options = cv.options || {};
   ['experience', 'education', 'skills', 'certifications', 'achievements', 'languages', 'references'].forEach(k => { cv[k] = cv[k] || []; });
   cv.template = cv.template || 'ats-classic'; cv.photo = cv.photo || '';

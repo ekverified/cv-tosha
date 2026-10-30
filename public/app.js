@@ -264,8 +264,27 @@ P.dashboard = async q => {
     ? `<div class="card"><div class="muted">Plan</div><div class="stat">Free</div><p class="muted">Payments paused — unlimited CVs</p></div><div class="card"><div class="muted">Downloads</div><div class="stat">PDF + DOCX</div></div>`
     : `<div class="card"><div class="muted">Free CV</div><div class="stat">${d.freeAvailable ? 'Available' : 'Already Used'}</div></div><div class="card"><div class="muted">${d.lifetime ? 'Gold Lifetime' : 'Premium CV Credits'}</div><div class="stat">${d.lifetime ? 'Unlimited' : d.credits}</div></div>`}
   <div class="card"><a class="btn" href="#/create">+ New CV</a> <a class="btn gold" href="${(cfg().freeMode || cfg().paymentsEnabled === false) ? '#/create' : '#/pay'}">${(cfg().freeMode || cfg().paymentsEnabled === false) ? 'Create CV' : (d.lifetime ? 'Plans' : 'Get Premium')}</a></div></div>
-  <h2 style="margin-top:28px">CV history</h2><div class="tw card"><table><thead><tr><th>CV</th><th>Region</th><th>Date</th><th>Type</th><th>Status</th><th>Download</th></tr></thead><tbody>${d.generations.map(g => `<tr><td>${esc([g.p && g.p.firstName, g.p && g.p.lastName].filter(Boolean).join(' ') || 'CV')}</td><td>${esc(cname(g.country))}</td><td>${fmt(g.created_at)}</td><td><span class="badge ${g.generation_type === 'premium' ? 'warn' : ''}">${g.generation_type}</span></td><td><span class="badge ok">Ready</span></td><td><a href="/api/generations/${g.id}/view" target="_blank" rel="noopener">View</a> | <a href="/api/generations/${g.id}/download?format=pdf">PDF</a>${g.generation_type === 'premium' || dx ? ` | <a href="/api/generations/${g.id}/download?format=docx">DOCX</a>` : ''} | <a href="#" data-act="delgen" data-id="${g.id}">Delete</a></td></tr>`).join('') || '<tr><td colspan="6" class="muted">No CVs generated yet.</td></tr>'}</tbody></table></div>
-  <h2 style="margin-top:28px">My drafts</h2><div class="tw card"><table><thead><tr><th>Draft</th><th>Region</th><th>Updated</th><th>Actions</th></tr></thead><tbody>${d.cvs.map(c => `<tr><td>${esc(c.title)}</td><td>${esc(cname(c.target_country))}</td><td>${fmt(c.updated_at)}</td><td><a href="#/create?id=${c.id}">Edit</a> | <a href="#" data-act="dup" data-id="${c.id}">Duplicate</a> | <a href="#" data-act="delcv" data-id="${c.id}">Delete</a></td></tr>`).join('') || '<tr><td colspan="4" class="muted">No drafts.</td></tr>'}</tbody></table></div>
+  <h2 style="margin-top:28px">CV history</h2><div class="tw card"><table><thead><tr><th>CV</th><th>Region</th><th>Date</th><th>Type</th><th>Status</th><th>Download</th></tr></thead><tbody>${d.generations.map(g => `<tr>
+    <td>${esc([g.p && g.p.firstName, g.p && g.p.lastName].filter(Boolean).join(' ') || 'CV')}</td>
+    <td>${esc(cname(g.country))}</td><td>${fmt(g.created_at)}</td>
+    <td><span class="badge ${g.generation_type === 'premium' ? 'warn' : ''}">${g.generation_type}</span></td>
+    <td><span class="badge ok">Ready</span></td>
+    <td style="white-space:nowrap">
+      <a class="btn sm gold" href="/api/generations/${g.id}/download?format=pdf">Download PDF</a>
+      ${g.generation_type === 'premium' || dx ? ` <a class="btn sm ghost" href="/api/generations/${g.id}/download?format=docx">DOCX</a>` : ''}
+      <a class="btn sm ghost" href="/api/generations/${g.id}/view" target="_blank" rel="noopener">View</a>
+      ${g.cv_profile_id ? `<a class="btn sm ghost" href="#/create?id=${g.cv_profile_id}">Edit</a>` : ''}
+      <button type="button" class="btn sm ghost" data-act="delgen" data-id="${g.id}">Delete</button>
+    </td></tr>`).join('') || '<tr><td colspan="6" class="muted">No CVs generated yet.</td></tr>'}</tbody></table></div>
+  <h2 style="margin-top:28px">My drafts</h2><div class="tw card"><table><thead><tr><th>Draft</th><th>Region</th><th>Updated</th><th>Actions</th></tr></thead><tbody>${d.cvs.map(c => `<tr>
+    <td>${esc(c.title)}</td><td>${esc(cname(c.target_country))}</td><td>${fmt(c.updated_at)}</td>
+    <td style="white-space:nowrap">
+      <a class="btn sm" href="#/create?id=${c.id}">Edit CV</a>
+      <a class="btn sm ghost" href="#/create?id=${c.id}&step=template">Edit template</a>
+      <a class="btn sm gold" href="#/create?id=${c.id}&step=download">Download</a>
+      <button type="button" class="btn sm ghost" data-act="dup" data-id="${c.id}">Duplicate</button>
+      <button type="button" class="btn sm ghost" data-act="delcv" data-id="${c.id}">Delete</button>
+    </td></tr>`).join('') || '<tr><td colspan="4" class="muted">No drafts.</td></tr>'}</tbody></table></div>
   <h2 style="margin-top:28px">Jobs for you</h2>
   <p class="muted">Matched to your latest saved CV. Add a target role and skills for better matches.</p>
   <div id="jobrec" class="card"><p class="muted">Loading recommendations…</p></div>
@@ -281,26 +300,69 @@ async function loadJobRec() {
       el.innerHTML = `<p class="muted">${esc(r.note || 'No matches yet.')}</p><p><a class="btn sm" href="#/create">Update my CV</a></p>`;
       return;
     }
-    el.innerHTML = `<p class="muted" style="margin-bottom:10px">${esc(r.note || '')} Using CV: <b>${esc(r.cvTitle || '')}</b>${r.targetJob ? ' · Target: ' + esc(r.targetJob) : ''}</p>
-      <div class="tw"><table><thead><tr><th>Role</th><th>Org</th><th>Location</th><th>Match</th><th></th></tr></thead><tbody>
-      ${r.jobs.map(j => `<tr>
-        <td><b>${esc(j.title)}</b><div class="muted" style="font-size:.82rem">${esc(j.level || '')}${j.sector ? ' · ' + esc(j.sector) : ''}</div>
+    const insightMap = Object.fromEntries((r.insights || []).map(i => [i.key, i]));
+    el.innerHTML = `<p class="muted" style="margin-bottom:10px">${esc(r.note || '')} Using CV: <b>${esc(r.cvTitle || '')}</b>${r.targetJob ? ' · Target: ' + esc(r.targetJob) : ''}
+      ${r.onlineCount ? ` · <b>${r.onlineCount}</b> live online listings` : ''}
+      ${r.aiAssisted ? ' · AI themes active' : ''}</p>
+      ${r.themes && r.themes.length ? `<p class="chips">${r.themes.slice(0, 8).map(t => `<span class="chip dark">${esc(t)}</span>`).join('')}</p>` : ''}
+      <div class="alert info" style="margin:10px 0">Apply opens the <b>official</b> application page. CV TOSHA does not log into employer sites or submit forms for you — you complete the application.</div>
+      <div class="tw"><table><thead><tr><th>Role</th><th>Org</th><th>Location</th><th>Match</th><th>Actions</th></tr></thead><tbody>
+      ${r.jobs.map(j => {
+        const key = j.externalId || j.id || j.title;
+        const ins = insightMap[key];
+        const apply = j.applyUrl || j.url || '';
+        return `<tr>
+        <td><b>${esc(j.title)}</b>
+          <div class="muted" style="font-size:.82rem">${esc(j.level || '')}${j.sector ? ' · ' + esc(j.sector) : ''}${j.source ? ' · ' + esc(j.source) : ''}</div>
           ${j.matchedKeywords && j.matchedKeywords.length ? `<div class="muted" style="font-size:.78rem">Keywords: ${j.matchedKeywords.slice(0, 6).map(esc).join(', ')}</div>` : ''}
+          ${ins ? `<div class="muted" style="font-size:.78rem;margin-top:4px">${esc(ins.fit || '')}: ${esc(ins.reason || '')}</div>` : ''}
         </td>
         <td>${esc(j.organization || '—')}</td>
         <td>${esc(j.location || j.country || '—')}</td>
-        <td><span class="badge ok">${j.matchScore}</span></td>
+        <td><span class="badge ok" title="Match score">${Math.round(j.matchScore)}</span>${j.skillHits ? ` <span class="muted" style="font-size:.75rem">${j.skillHits} skills</span>` : ''}</td>
         <td style="white-space:nowrap">
-          ${j.url ? `<a class="btn ghost sm" href="${esc(j.url)}" target="_blank" rel="noopener">Open</a> ` : ''}
-          <button class="btn sm" data-act="jobsave" data-id="${j.id}" data-st="saved">Save</button>
-          <button class="btn ghost sm" data-act="jobsave" data-id="${j.id}" data-st="applied">Applied</button>
+          ${apply ? `<button type="button" class="btn sm gold" data-act="jobapply" data-url="${esc(apply)}" data-title="${esc(j.title)}" data-org="${esc(j.organization || '')}" data-ext="${esc(j.externalId || '')}" data-id="${j.id || ''}">Apply</button> ` : ''}
+          <button type="button" class="btn sm ghost" data-act="jobprep" data-title="${esc(j.title)}" data-org="${esc(j.organization || '')}" data-desc="${esc((j.description || '').slice(0, 500))}" data-loc="${esc(j.location || '')}" data-cvid="${r.cvId || ''}">Prepare</button>
+          ${j.id ? `<button type="button" class="btn sm ghost" data-act="jobsave" data-id="${j.id}" data-st="saved">Save</button>` : ''}
         </td>
-      </tr>`).join('')}
-      </tbody></table></div>`;
+      </tr>`;
+      }).join('')}
+      </tbody></table></div>
+      <div id="jobprepout" style="margin-top:14px"></div>`;
   } catch (e) {
     el.innerHTML = `<p class="muted">Could not load job matches. ${esc(e.message || '')}</p>`;
   }
 }
+CVT.actions.jobapply = async a => {
+  const url = a.dataset.url || '';
+  try {
+    const r = await api('/jobs/apply', { method: 'POST', body: {
+      applyUrl: url, title: a.dataset.title, organization: a.dataset.org,
+      externalId: a.dataset.ext, jobId: a.dataset.id ? +a.dataset.id : null
+    }});
+    toast(r.message || 'Application opened.');
+    if (r.applyUrl) window.open(r.applyUrl, '_blank', 'noopener');
+  } catch (e) { toast(e.message, true); }
+};
+CVT.actions.jobprep = async a => {
+  const box = document.getElementById('jobprepout');
+  if (box) box.innerHTML = '<p class="muted">Preparing match tips and cover draft…</p>';
+  try {
+    const r = await api('/jobs/prepare', { method: 'POST', body: {
+      title: a.dataset.title, organization: a.dataset.org, description: a.dataset.desc,
+      location: a.dataset.loc, cvId: a.dataset.cvid ? +a.dataset.cvid : null
+    }});
+    if (box) box.innerHTML = `<div class="card">
+      <h3>Application prep — ${esc(a.dataset.title || '')}</h3>
+      <p>Match score: <b>${Math.round(r.matchScore)}</b>${r.matchedKeywords && r.matchedKeywords.length ? ' · ' + r.matchedKeywords.map(esc).join(', ') : ''}</p>
+      <ul class="tick">${(r.tips || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+      <p class="muted"><b>Checklist</b></p>
+      <ul class="checks">${(r.checklist || []).map(c => `<li>○ ${esc(c)}</li>`).join('')}</ul>
+      ${r.coverLetter ? `<p class="muted"><b>Cover letter draft</b> (edit before sending)</p><pre style="white-space:pre-wrap;font-size:.88rem;background:var(--bg);padding:12px;border-radius:8px;max-height:220px;overflow:auto">${esc(r.coverLetter)}</pre>` : '<p class="muted">Cover letter draft unavailable (AI optional).</p>'}
+      <p class="muted">Submit only on the employer’s official page via <b>Apply</b>.</p>
+    </div>`;
+  } catch (e) { if (box) box.innerHTML = ''; toast(e.message, true); }
+};
 CVT.actions.jobsave = async a => {
   try {
     await api('/jobs/' + a.dataset.id + '/save', { method: 'POST', body: { status: a.dataset.st || 'saved' } });
@@ -395,7 +457,7 @@ function tplModal() {
   m.innerHTML = `<div class="mback" data-act="tplclose"></div><div class="mpanel" role="dialog" aria-modal="true" aria-label="${esc(t.name)} sample CV">
     <div class="mhead"><div><b>${esc(t.name)}</b> <span class="badge ${t.premium_only ? 'warn' : 'ok'}">${t.premium_only ? 'Bronze / Gold' : 'Free'}</span> ${t.ats_compatible ? '<span class="badge ok">ATS</span>' : ''}<div class="muted">${esc(t.category)} &middot; ${tIdx + 1} of ${list.length}</div></div><button class="btn ghost sm" data-act="tplclose" id="tplx">Close</button></div>
     <div class="mbody"><div class="tfit big"><span class="skel"></span><iframe sandbox title="${esc(t.name)} sample CV" src="/api/sample?tpl=${t.id}&country=${tCountry}"></iframe></div></div>
-    <div class="mfoot"><label>Sample for <select id="tplc">${cs.map(c => `<option value="${c.slug}" ${c.slug === tCountry ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label><span class="macts"><button class="btn ghost sm" data-act="tplprev" aria-label="Previous template">&larr; Prev</button><button class="btn ghost sm" data-act="tplnext" aria-label="Next template">Next &rarr;</button><button class="btn gold" data-act="tplgo" data-id="${t.id}">Use this template</button></span></div></div>`;
+    <div class="mfoot"><label>Sample for <select id="tplc">${cs.map(c => `<option value="${c.slug}" ${c.slug === tCountry ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label><span class="macts"><button type="button" class="btn ghost sm" data-act="tplprev" aria-label="Previous template">&larr; Prev</button><button type="button" class="btn ghost sm" data-act="tplnext" aria-label="Next template">Next &rarr;</button><button type="button" class="btn ghost sm" data-act="tplgo" data-id="${t.id}">Edit with template</button><button type="button" class="btn gold" data-act="tplgo" data-id="${t.id}">Use &amp; create CV</button></span></div></div>`;
   CVT.fit(); const x = document.getElementById('tplx'); if (x) x.focus({ preventScroll: true });
 }
 const tplClose = () => { const m = document.getElementById('tplm'); if (m) { m.remove(); document.body.style.overflow = ''; if (tFocus && tFocus.focus) tFocus.focus({ preventScroll: true }); } };

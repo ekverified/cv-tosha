@@ -548,10 +548,15 @@ r.get('/jobs/recommended', userAuth, h(async (req, res) => {
     let ai = null; try { ai = require('../ai'); } catch {}
     const queries = await jobsLib.aiSearchQueries(profile, ai);
     const q0 = queries[0] || profile.job || 'officer';
-    online = await jobsLib.fetchOnlineJobs(q0, 20);
+    online = await (jobsLib.fetchOnlineJobsMulti ? jobsLib.fetchOnlineJobsMulti(queries, 12) : jobsLib.fetchOnlineJobs(q0, 20));
   } catch {}
   const merged = [...open, ...online];
-  const ranked = jobsLib.rankJobs(profile, merged, 18);
+  const ranked = jobsLib.rankJobs(profile, merged, 25);
+  let assist = { insights: [], ai: false };
+  try {
+    let ai = null; try { ai = require('../ai'); } catch {}
+    assist = await jobsLib.aiMatchAssist(profile, ranked, ai);
+  } catch {}
   const saved = (await q('select job_id,status from job_saves where user_id=$1', [req.uid])).rows;
   const sm = Object.fromEntries(saved.map(x => [x.job_id, x.status]));
   res.json({
@@ -559,11 +564,83 @@ r.get('/jobs/recommended', userAuth, h(async (req, res) => {
     targetJob: (cvRow.data && cvRow.data.target && cvRow.data.target.job) || cvRow.target_job || '',
     jobs: ranked.map(j => ({ ...j, status: j.id ? (sm[j.id] || null) : null })),
     onlineCount: online.length,
+    insights: assist.insights || [],
+    themes: assist.themes || [],
+    aiAssisted: !!assist.ai,
     note: ranked.length
       ? `Ranked against your saved CV${online.length ? ' (includes live remote listings)' : ''}.`
       : 'No strong matches yet. Add a target job title and skills on your CV.'
   });
 }));
+
+r.post('/jobs/apply', userAuth, h(async (req, res) => {
+  const b = req.body || {};
+  const applyUrl = String(b.applyUrl || b.url || '').trim();
+  const title = String(b.title || '').slice(0, 200);
+  const organization = String(b.organization || '').slice(0, 200);
+  const externalId = String(b.externalId || '').slice(0, 200);
+  const jobId = b.jobId ? +b.jobId : null;
+  if (!applyUrl && !jobId) throw httpErr(400, 'No application link for this role. Open the listing when a URL is available.');
+  // We never auto-submit forms to third-party sites — open official apply URL only.
+  if (jobId) {
+    await q('insert into job_saves(user_id,job_id,status) values($1,$2,$3) on conflict(user_id,job_id) do update set status=excluded.status', [req.uid, jobId, 'applied']);
+  }
+  await q('insert into job_applications(user_id,job_id,external_id,title,organization,apply_url,status,notes) values($1,$2,$3,$4,$5,$6,$7,$8)',
+    [req.uid, jobId, externalId || null, title, organization, applyUrl || null, 'opened', String(b.notes || '').slice(0, 500)]);
+  res.json({
+    ok: true,
+    applyUrl: applyUrl || null,
+    message: applyUrl
+      ? 'Opening the official application page. Complete and submit the form yourself — CV TOSHA does not log into employer sites or submit applications for you.'
+      : 'Marked as applied. No public apply link was available for this listing.'
+  });
+}));
+r.post('/jobs/prepare', userAuth, h(async (req, res) => {
+  const b = req.body || {};
+  const cvId = +b.cvId || 0;
+  let cvRow = cvId ? (await q('select * from cv_profiles where id=$1 and user_id=$2', [cvId, req.uid])).rows[0] : null;
+  if (!cvRow) cvRow = (await q('select * from cv_profiles where user_id=$1 order by updated_at desc limit 1', [req.uid])).rows[0];
+  if (!cvRow) throw httpErr(400, 'Save a CV first.');
+  const cv = cvRow.data || {};
+  const jobTitle = String(b.title || '').slice(0, 200);
+  const org = String(b.organization || '').slice(0, 200);
+  const desc = String(b.description || b.requirements || '').slice(0, 4000);
+  const profile = jobsLib.cvProfile(cv, cvRow.target_country);
+  const fakeJob = { title: jobTitle, organization: org, description: desc, requirements: desc, location: b.location || '', country: b.country || '' };
+  const scored = jobsLib.scoreJob(profile, fakeJob);
+  let cover = null;
+  try {
+    const ai = require('../ai');
+    cover = await ai.run('cover', {
+      job: jobTitle,
+      company: org,
+      skills: profile.skills.slice(0, 8),
+      experience: (cv.experience || []).slice(0, 2).map(e => ({ title: e.title, company: e.company, duties: String(e.responsibilities || '').slice(0, 200) })),
+      education: (cv.education || []).slice(0, 1).map(e => ({ qualification: e.qualification, field: e.field, institution: e.institution })),
+      years: cv.target && cv.target.years
+    });
+  } catch {}
+  res.json({
+    matchScore: scored.score,
+    matchedKeywords: scored.matched,
+    skillHits: scored.skillHits,
+    tips: [
+      scored.score >= 15 ? 'Strong keyword overlap — emphasize matching skills near the top of your CV.' : 'Moderate fit — tailor your summary to the job title and required skills.',
+      profile.job && jobTitle && !jobTitle.toLowerCase().includes(tokens(profile.job)[0] || '___')
+        ? 'Consider aligning your target job title wording with this vacancy title.'
+        : 'Target title looks aligned.',
+      'Download your PDF, then complete the official application on the employer site.'
+    ],
+    coverLetter: cover && cover.text ? cover.text : null,
+    checklist: [
+      'Download an up-to-date PDF of your CV',
+      'Paste or attach the cover letter draft (edit first)',
+      'Open the official apply link and submit yourself',
+      'Mark the role as Applied in My CV TOSHA'
+    ]
+  });
+}));
+
 r.post('/jobs/:id/save', userAuth, h(async (req, res) => {
   const id = +req.params.id || 0;
   const status = ['saved', 'applied', 'dismissed'].includes(req.body.status) ? req.body.status : 'saved';

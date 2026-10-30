@@ -124,3 +124,17 @@ CREATE TABLE IF NOT EXISTS job_saves(
   created_at TIMESTAMPTZ DEFAULT now(),
   PRIMARY KEY (user_id, job_id)
 );
+
+CREATE TABLE IF NOT EXISTS job_applications(
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  job_id INT REFERENCES jobs(id) ON DELETE SET NULL,
+  external_id TEXT,
+  title TEXT,
+  organization TEXT,
+  apply_url TEXT,
+  status TEXT DEFAULT 'opened',
+  notes TEXT,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_job_app_user ON job_applications(user_id, created_at DESC);
