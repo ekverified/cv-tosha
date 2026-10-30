@@ -99,3 +99,28 @@ ALTER TABLE payments ADD COLUMN IF NOT EXISTS admin_note TEXT;
 
 CREATE INDEX IF NOT EXISTS idx_pay_user ON payments(user_id);
 CREATE INDEX IF NOT EXISTS idx_cvp_updated ON cv_profiles(updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS jobs(
+  id SERIAL PRIMARY KEY,
+  title TEXT NOT NULL,
+  organization TEXT,
+  location TEXT,
+  country TEXT,
+  sector TEXT,
+  level TEXT,
+  description TEXT,
+  requirements TEXT,
+  url TEXT,
+  source TEXT DEFAULT 'manual',
+  active BOOLEAN DEFAULT TRUE,
+  posted_at TIMESTAMPTZ DEFAULT now(),
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_jobs_active ON jobs(active, posted_at DESC);
+CREATE TABLE IF NOT EXISTS job_saves(
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  job_id INT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+  status TEXT DEFAULT 'saved',
+  created_at TIMESTAMPTZ DEFAULT now(),
+  PRIMARY KEY (user_id, job_id)
+);

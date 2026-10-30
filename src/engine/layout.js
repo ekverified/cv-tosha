@@ -21,7 +21,13 @@ const join = (a, s = ', ') => a.map(c).filter(Boolean).join(s);
 
 function build(cv, rules, tpl, opts = {}) {
   const p = cv.personal || {}, cfg = (tpl && tpl.config) || {}, f = rules.dateFormat;
-  const name = smartName(c(p.professionalName) || join([p.firstName, p.middleName, p.lastName], ' ') || 'Your Name');
+  const last = c(p.lastName); const first = c(p.firstName); const mid = c(p.middleName);
+  let name;
+  if (cfg.un) {
+    name = [last ? last.toUpperCase() : '', [first, mid].filter(Boolean).join(' ')].filter(Boolean).join(', ') || c(p.professionalName) || 'Curriculum Vitae';
+  } else {
+    name = [first, mid, last].filter(Boolean).join(' ') || c(p.professionalName) || 'Curriculum Vitae';
+  }
   const contact = [p.email, p.phone, rules.showAddress && p.address ? join([p.address, p.city, p.country]) : join([p.city, p.country]), p.linkedin, p.portfolio, p.github, p.website].map(c).filter(Boolean);
   const details = [];
   const allowed = rules.personal || [];
@@ -55,7 +61,7 @@ function build(cv, rules, tpl, opts = {}) {
   if (a1.length) S.achievements = [{ t: 'bullets', bullets: a1 }];
   if (a2.length) S.memberships = [{ t: 'bullets', bullets: a2 }];
   if (a3.length) S.publications = [{ t: 'bullets', bullets: a3 }];
-  const mode = (cv.options && cv.options.referencesMode) || (rules.references === 'show' ? 'show' : rules.references === 'omit' ? 'none' : 'request');
+  const mode = cfg.un ? 'show' : ((cv.options && cv.options.referencesMode) || (rules.references === 'show' ? 'show' : rules.references === 'omit' ? 'none' : 'request'));
   const refs = (cv.references || []).filter(r => c(r.name));
   if (mode === 'show' && refs.length) S.references = refs.map(r => ({ t: 'entry', title: c(r.name), sub: join([r.position, r.organization]), date: '', bullets: [], note: join([r.relationship, r.phone, r.email], ' | ') }));
   else if (mode === 'request') S.references = [{ t: 'para', text: (titles.references === 'Referees' ? 'Referees' : 'References') + ' available upon request.' }];

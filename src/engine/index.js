@@ -56,7 +56,18 @@ const TEMPLATES = [
   { id: 'european', name: 'European', category: 'INTERNATIONAL', config: { font: 'sans', accent: '#7c2d12', heading: 'bar', align: 'left', layout: 'sidebar', sidebar: 'left', showLevels: true }, ats: false, premium: false },
   { id: 'international', name: 'International', category: 'INTERNATIONAL', config: { font: 'sans', accent: '#1d4ed8', heading: 'rule', align: 'left', layout: 'single' }, ats: true, premium: false },
   { id: 'entry-level', name: 'Entry Level', category: 'SPECIALIST', config: { font: 'sans', accent: '#059669', heading: 'rule', align: 'left', layout: 'single', nameSize: 23 }, ats: true, premium: false },
-  { id: 'calligraphic', name: 'Calligraphic', category: 'CREATIVE', config: { font: 'serif', accent: '#78350f', heading: 'plain', align: 'center', layout: 'single', nameSize: 28 }, ats: false, premium: false }
+  { id: 'calligraphic', name: 'Calligraphic', category: 'CREATIVE', config: { font: 'serif', accent: '#78350f', heading: 'plain', align: 'center', layout: 'single', nameSize: 28 }, ats: false, premium: false },
+
+  // —— United Nations (Inspira-style levels) ——
+  { id: 'un-junior', name: 'UN Junior', category: 'UNITED NATIONS', config: { font: 'sans', accent: '#009edb', heading: 'rule', align: 'left', layout: 'single', un: true, unLevel: 'junior', nameSize: 22 }, ats: true, premium: false },
+  { id: 'un-medior', name: 'UN Medior', category: 'UNITED NATIONS', config: { font: 'sans', accent: '#009edb', heading: 'rule', align: 'left', layout: 'single', un: true, unLevel: 'medior', nameSize: 22 }, ats: true, premium: false },
+  { id: 'un-senior', name: 'UN Senior', category: 'UNITED NATIONS', config: { font: 'sans', accent: '#0b3d5c', heading: 'rule', align: 'left', layout: 'single', un: true, unLevel: 'senior', nameSize: 23 }, ats: true, premium: false },
+
+  // —— Extra sidebar variants ——
+  { id: 'sidebar-blue', name: 'Sidebar Blue', category: 'MODERN', config: { font: 'sans', accent: '#2563eb', heading: 'plain', align: 'left', layout: 'sidebar', sidebar: 'left', showLevels: true }, ats: false, premium: false },
+  { id: 'sidebar-dark', name: 'Sidebar Dark', category: 'MODERN', config: { font: 'sans', accent: '#1f2937', heading: 'plain', align: 'left', layout: 'sidebar', sidebar: 'left', band: true, showLevels: true }, ats: false, premium: false },
+  { id: 'sidebar-violet', name: 'Sidebar Violet', category: 'MODERN', config: { font: 'sans', accent: '#5b21b6', heading: 'plain', align: 'left', layout: 'sidebar', sidebar: 'left', band: true, showLevels: true }, ats: false, premium: false },
+  { id: 'sidebar-copper', name: 'Sidebar Copper', category: 'MODERN', config: { font: 'sans', accent: '#b45309', heading: 'plain', align: 'left', layout: 'sidebar', sidebar: 'right', showLevels: true }, ats: false, premium: false }
 ];
 
 const doc = (snap) => build(snap.cv, snap.rules, snap.tpl, { watermark: snap.watermark });

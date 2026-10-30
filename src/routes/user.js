@@ -523,6 +523,43 @@ r.post('/checklist', userAuth, h(async (req, res) => {
 }));
 
 
+
+const jobsLib = require('../jobs');
+r.get('/jobs', userAuth, h(async (req, res) => {
+  const limit = Math.min(50, Math.max(5, +(req.query.limit || 20)));
+  res.json((await q('select id,title,organization,location,country,sector,level,description,requirements,url,source,posted_at from jobs where active order by posted_at desc limit $1', [limit])).rows);
+}));
+r.get('/jobs/recommended', userAuth, h(async (req, res) => {
+  const cvId = +req.query.cv || 0;
+  let cvRow = cvId ? (await q('select * from cv_profiles where id=$1 and user_id=$2', [cvId, req.uid])).rows[0] : null;
+  if (!cvRow) cvRow = (await q('select * from cv_profiles where user_id=$1 order by updated_at desc limit 1', [req.uid])).rows[0];
+  if (!cvRow) return res.json({ jobs: [], note: 'Save a CV draft first so we can match roles to your experience.' });
+  let open = (await q('select id,title,organization,location,country,sector,level,description,requirements,url,source,posted_at from jobs where active order by posted_at desc limit 80')).rows;
+  if (!open.length) {
+    for (const j of jobsLib.SEED) {
+      await q('insert into jobs(title,organization,location,country,sector,level,description,requirements,url,source) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
+        [j.title, j.organization, j.location, j.country, j.sector, j.level, j.description, j.requirements, j.url, j.source]);
+    }
+    open = (await q('select id,title,organization,location,country,sector,level,description,requirements,url,source,posted_at from jobs where active order by posted_at desc limit 80')).rows;
+  }
+  const profile = jobsLib.cvProfile(cvRow.data || {}, cvRow.target_country);
+  const ranked = jobsLib.rankJobs(profile, open, 15);
+  const saved = (await q('select job_id,status from job_saves where user_id=$1', [req.uid])).rows;
+  const sm = Object.fromEntries(saved.map(x => [x.job_id, x.status]));
+  res.json({
+    cvId: cvRow.id, cvTitle: cvRow.title,
+    targetJob: (cvRow.data && cvRow.data.target && cvRow.data.target.job) || cvRow.target_job || '',
+    jobs: ranked.map(j => ({ ...j, status: sm[j.id] || null })),
+    note: ranked.length ? 'Ranked by overlap with your saved CV (skills, target role, country).' : 'No strong matches yet. Add a target job title and skills on your CV.'
+  });
+}));
+r.post('/jobs/:id/save', userAuth, h(async (req, res) => {
+  const id = +req.params.id || 0;
+  const status = ['saved', 'applied', 'dismissed'].includes(req.body.status) ? req.body.status : 'saved';
+  await q('insert into job_saves(user_id,job_id,status) values($1,$2,$3) on conflict(user_id,job_id) do update set status=excluded.status', [req.uid, id, status]);
+  res.json({ ok: true, status });
+}));
+
 // ---------- Job outreach agent: personalized application emails (user-controlled) ----------
 r.post('/outreach/draft', userAuth, h(async (req, res) => {
   const s = await settings();
